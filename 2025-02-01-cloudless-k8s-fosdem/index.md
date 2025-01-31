@@ -16,8 +16,9 @@ style: |
   @import 'https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css';
 
   /* Align slide contents to top, not to center */
-  section {
-    justify-content: flex-start;
+  section:not(.title) {
+    align-content: start; /* Modern marpit */
+    justify-content: flex-start; /* Old marpit */
     font-size: 1.5em;
   }
 
@@ -45,23 +46,6 @@ style: |
 
 ---
 
-<!-- Copypaste two column snippet
-
-<div class="columns-2">
-  <div>
-
-
-
-  </div>
-  <div>
-
-
-
-  </div>
-</div>
-
---->
-
 <!-- _paginate: false -->
 <!-- _class: title invert -->
 
@@ -75,6 +59,7 @@ style: |
   <div>
 
   - Nadia Santalla Fdez. (she/her)
+    - 🌐https://nadia.moe
     - `mailto:nadia@santalla.io`
   - Senior software engineer @ Grafana
   - I read books and collect machine tools
@@ -93,43 +78,43 @@ style: |
 
 ## <i class="fa fa-calendar" aria-hidden="true"></i> Agenda
 
-1. Introduction to cloudless k8s
+1. Intro to self-managed k8s
 1. `kubeadm`
-1. `kine` instead of `etcd`
-1. `cilium` as the CNI plugin
-1. `MetalLB` as a load balancer
-1. DNS with `txqueuelen/stateless-dns`
-1. Gitops and `Renovate`
+1. `kine`
+1. `cilium`
+1. `MetalLB`
+1. `txqueuelen/stateless-dns`
+1. Others
 
 ---
 
 <!-- _paginate: false -->
 <!-- _class: title invert -->
 
-# Introduction to cloudless k8s
+# Intro to self-managed k8s
 
 ---
 
-## Cloudless k8s? What's that?
+## Out of the cloud? That's when
 
-- Manage your own hardware
-- Manage your own control plane
-- Do not rely on external services
+- You manage your own hardware
+- You manage your own control plane
+- You do not rely on external services (DNS)
 
 ---
 
-## What is a "Kubernete"?
+## What is a Kubernete? <span style="opacity: 50%">(I mean, node)</span>
 
 <div class="columns-2">
   <div>
 
-  - A properly configured `kubelet` process running
-  - `kubelet` connects to the API Server and waits for `Pods` with a specific `nodeName`
+  - A properly configured, running `kubelet` process
+    - Connects to the k8s API and looks for `Pods` with a specific `nodeName`
   - The `kubelet` binary:
-    - Lives on the host and has to be installed
-    - Has dependencies with other binaries
-    - Needs to be ran at boot
+    - Lives on a host (linux) filesystem
     - Has configuration flags and files
+    - Depends on other binaries
+    - Should be ran at boot
 
   </div>
   <div style="text-align: center;">
@@ -151,7 +136,7 @@ style: |
     - Database
     - Bunch of clients using the API
   - These services often run on Kubernetes itself
-  - Often are critical enough to be given exclusivity
+  - Often run machines dedicated to them (QoS)
   - A control plane node is just a node where (only) the control plane runs
     - Plus some conventional taints and labels
 
@@ -174,6 +159,7 @@ style: |
     - DB, API server, and controllers
     - Persist data on disk (`hostPath`)
   - These pods are responsible for
+    - Serving the k8s API
     - Turning `Deployments` into `Pods`
     - Setting `nodeName` in `Pod` objects
   - When this happens, the `kubelet` creates containers for them
@@ -183,15 +169,16 @@ style: |
   <div>
 
 ```console
-$ k get pods -n kube-system
-NAME                                READY
-coredns-76f75df574-2tdmg            1/1
-coredns-76f75df574-sqfz8            1/1
-kine-fukuno-66                      2/2
-kine-postgres-exporter-99grs        1/1
-kube-apiserver-fukuno-66            1/1
-kube-controller-manager-fukuno-66   1/1
-kube-scheduler-fukuno-66            1/1
+$> kubectl get pods -n kube-system
+NAME                                        STATUS
+cilium-ddll4                                Running
+cilium-envoy-vk2hl                          Running
+cilium-operator-555cfb9b88-tbz6d            Running
+coredns-7c65d6cfc9-lsvnh                    Running
+etcd-ubuntu-4gb-nbg1-1                      Running
+kube-apiserver-ubuntu-4gb-nbg1-1            Running
+kube-controller-manager-ubuntu-4gb-nbg1-1   Running
+kube-scheduler-ubuntu-4gb-nbg1-1            Running
 ```
 
   </div>
@@ -209,7 +196,7 @@ kube-scheduler-fukuno-66            1/1
   - The `kubelet` blindly spins these pods up
     - (i.e. it creates containers for them)
   - In parallel, it tries to connect to the apiserver
-    - When connected, _sends_ these pods there (mirror pods)
+    - When connected, registers these pods there (mirror pods)
   - Restrictions apply, but it's enough
 
   </div>
@@ -286,42 +273,6 @@ spec:
 
 ---
 
-## On k8s oriented distributions
-
-<div class="columns-2">
-  <div>
-
-  <div style="text-align: center;">
-
-  ![Flatcar logo h:3em](https://www.flatcar.org/media/brand-logo.svg)
-
-  </div>
-
-  - Flatcar linux
-    - Built on top of cloud-init and systemd
-    - Immutable rootfs (systemd-sysext)
-    - A/B upgrades
-  - I don't know how to run kubeadm on it
-  - I cannot run tcpdump in production
-
-  </div>
-  <div>
-
-  <div style="text-align: center;">
-
-  ![Talos linux logo h:3em](https://www.talos.dev/images/logo.svg)
-
-  </div>
-
-  - Talos linux
-  - (Haven't looked at it enough)
-
-  </div>
-</div>
-
-
----
-
 <!-- _paginate: false -->
 <!-- _class: title invert -->
 
@@ -350,15 +301,13 @@ spec:
   <div>
 
 ```yaml
----
 apiVersion: kubelet.config.k8s.io/v1beta1
 kind: KubeletConfiguration
 # Use a resolv.conf file without the curry domain/search to prevent ndots spam.
 resolvConf: /etc/resolv-k8s.conf
 # Wait this duration for pods to gracefully terminate.
 shutdownGracePeriod: 40s
-# Of the duration above, the following duration will be reserved
-# for terminating critical pods after non-critical ones.
+# Of the duration above, reserve this for critical pods.
 shutdownGracePeriodCriticalPods: 20s
 ---
 apiVersion: kubeadm.k8s.io/v1beta3
@@ -381,7 +330,6 @@ apiVersion: kubeadm.k8s.io/v1beta3
 kind: InitConfiguration
 nodeRegistration:
   ignorePreflightErrors:
-    # "External" etcd will not be up until the kubelet brings it up.
     - ExternalEtcdVersion
 skipPhases:
   # Cilium replaces kube-proxy.
@@ -465,16 +413,16 @@ skipPhases:
 
 ## 🐂 Kine instead of etcd
 
-> https://github.com/k3s-io/kine
-
 <div class="columns-2">
   <div>
+
+  > https://github.com/k3s-io/kine
 
   - etcd is great software built with certain tradeoffs in mind
     - SSD life does not seem to be one of them
   - etcd chewed 10% of my SSD lifespan in a year
   - Postgres chews nearly nothing
-    - This is anecdotal evidence
+    - *This is anecdotical evidence
   - Kine allows using SQL DBs in palce of etcd
   - Kine can be deployed easily with kubeadm
 
@@ -533,8 +481,8 @@ spec:
   <div>
 
   - Egress gateways allow to control which IP address is used for outgoing traffic
-  - Multitenancy:
-    - Multiple email servers on the same cluster
+  - Useful for multitenancy
+    - Map tenants to IPs instead of nodes
     - Isolating IP reputation problems
   - Designated egress nodes
 
@@ -567,7 +515,7 @@ spec:
 <div class="columns-2">
   <div>
 
-  - Pod and service IPs are on a private IP subnet
+  - Pod and service IPs are not world-reachable
   - Your nodes may have public IPs (or a gateway)
   - Traffic from the internet cannot easily reach your pods, svcs, and ingress controller
 
@@ -586,9 +534,8 @@ networking:
   - SVC depends on a single IP being reachable
   - `NodePort`
     - Scheduling constraints
-    - Impossible to multinode
   - `ExternalIP`
-    - Which node's? What if it reboots?
+    - Which node's? SPOF
   - ... Or a load balancer
 
   </div>
@@ -696,11 +643,11 @@ spec:
   <div>
 
   - As the number of applications you host grows, so does the number of domains
-  - If you have multiple public addresses, cardinality grows fast
+    - Wildcard records may fail short
   - External-dns creates A and AAAA records for
     - Ingresses
-    - Annotated services
-  - And any record from CRs
+    - `LoadBalancer` services
+    - Custom resources
   - ... but external DNS is not a DNS server
 
   </div>
@@ -719,7 +666,7 @@ spec:
 
 `stateless-dns` is a Helm chart that combines `external-dns` and a stateless setup of PowerDNS
 
-> https://github.com/txqueuelen/stateless-dns ([@kang-makes](https://github.com/kang-makes))
+> https://github.com/txqueuelen/stateless-dns ([@kilokang](https://github.com/kilokang))
 
 <div class="columns-2">
   <div>
@@ -767,185 +714,230 @@ zones:
 
 ---
 
-## Gitops, ![Flux logo](https://avatars.githubusercontent.com/u/52158677) FluxCD & ![Renovate logo](https://github.com/renovatebot/renovate/blob/main/docs/usage/assets/images/logo.png?raw=true) Renovate
+<!-- ## Gitops, ![Flux logo](https://avatars.githubusercontent.com/u/52158677) FluxCD & ![Renovate logo](https://github.com/renovatebot/renovate/blob/main/docs/usage/assets/images/logo.png?raw=true) Renovate -->
+<!---->
+<!---->
+<!---->
+<!-- <div class="columns-2"> -->
+<!--   <div> -->
+<!---->
+<!--   > https://fluxcd.io/ -->
+<!--   > https://docs.renovatebot.com/ -->
+<!---->
+<!--   - Gitops is what makes Kubernetes worth it -->
+<!--     - Always up-to-date inventory -->
+<!--     - Central place for all your configs -->
+<!--     - Building tooling on top of text is easy -->
+<!--   - Renovate is awesome and can update -->
+<!--     - Container images in manifests -->
+<!--     - Container images in `values.yaml` -->
+<!--     - Helm chart dependencies -->
+<!--     - Anything you want -->
+<!---->
+<!--   </div> -->
+<!--   <div> -->
+<!---->
+<!--   ![h:20em Gitea screenshot](./gitlog.png) -->
+<!---->
+<!--   </div> -->
+<!-- </div> -->
+<!---->
+<!-- --- -->
+<!---->
+<!-- ## What about storage? -->
+<!---->
+<!-- State is hard, Kubernetes does not make it easier. Here are some things I've tried: -->
+<!---->
+<!-- <div class="columns-2"> -->
+<!--   <div> -->
+<!---->
+<!--   - `nodeSelector` and `hostPath` -->
+<!--     - Works okay. -->
+<!--     - Your workloads cannot migrate. But that's hard anyway. -->
+<!--     - Miss tooling/support around PVs/PVCs -->
+<!--   - https://github.com/openebs/zfs-localpv -->
+<!--     - Idiomatic PVC/PV objects -->
+<!--     - Automatically creates ZFS datasets -->
+<!--     - PVs and datasets have opaque UUIDs -->
+<!---->
+<!--   </div> -->
+<!--   <div> -->
+<!---->
+<!-- ```yaml -->
+<!-- apiVersion: v1 -->
+<!-- kind: Pod -->
+<!-- # .. -->
+<!-- spec: -->
+<!--   nodeSelector: -->
+<!--     hostpath.storage.curry/z2: "true" -->
+<!--   containers: -->
+<!--   - name: app -->
+<!--     volumeMounts: -->
+<!--     - mountPath: /config -->
+<!--       name: data -->
+<!--   volumes: -->
+<!--   - hostPath: -->
+<!--       path: /mnt/znvme/k8s/app -->
+<!--       type: Directory -->
+<!--     name: data -->
+<!-- ``` -->
+<!---->
+<!--   </div> -->
+<!-- </div> -->
+<!---->
+<!-- --- -->
+<!---->
+<!-- ## What about storage? -->
+<!---->
+<!-- State is hard, Kubernetes does not make it easier. Here are some things I've tried: -->
+<!---->
+<!-- <div class="columns-2"> -->
+<!--   <div> -->
+<!---->
+<!--   - `hostPath` PV and PVCs -->
+<!--     - Doesn't need extra controllers -->
+<!--     - Integrates with PVC/PV tooling -->
+<!--   - Other stuff I haven't tried (yet) -->
+<!--     - Ceph -->
+<!--     - https://longhorn.io/ -->
+<!--     - https://github.com/democratic-csi/democratic-csi -->
+<!--     - https://github.com/kubevirt/hostpath-provisioner -->
+<!---->
+<!--   </div> -->
+<!--   <div style="font-size: 0.6em;"> -->
+<!---->
+<!-- ```yaml -->
+<!-- --- -->
+<!-- apiVersion: v1 -->
+<!-- kind: PersistentVolumeClaim -->
+<!-- metadata: -->
+<!--   name: "immich-library" -->
+<!-- spec: -->
+<!--   storageClassName: "" -->
+<!--   volumeName: "immich-library" -->
+<!-- --- -->
+<!-- apiVersion: v1 -->
+<!-- kind: PersistentVolume -->
+<!-- metadata: -->
+<!--   name: "immich-library" -->
+<!-- spec: -->
+<!--   storageClassName: "" -->
+<!--   claimRef: -->
+<!--     name: "immich-library" -->
+<!--     namespace: "immich" -->
+<!--   hostPath: -->
+<!--     type: Directory -->
+<!--     path: "/mnt/z2/k8s/immich-library" -->
+<!--   nodeAffinity: -->
+<!--     required: -->
+<!--       nodeSelectorTerms: -->
+<!--         - matchExpressions: -->
+<!--             - key: hostpath.storage.curry/z2 -->
+<!--               operator: In -->
+<!--               values: ["true"] -->
+<!-- ``` -->
+<!--   </div> -->
+<!-- </div> -->
+<!---->
+<!-- --- -->
+<!---->
+<!-- ## Databases -->
+<!---->
+<!-- <div class="columns-2"> -->
+<!--   <div> -->
+<!---->
+<!--   - Really not very different from other applications, for most use cases -->
+<!--   - Can be deployed with just a `StatefulSet` -->
+<!--   - [`postgresql`](https://github.com/bitnami/charts/tree/main/bitnami/postgresql) and [`postgresql-ha`](https://github.com/bitnami/charts/tree/main/bitnami/postgresql-ha) Helm charts -->
+<!--     - Easy to deploy and ship as dependencies -->
+<!--     - HA with `repmgr` -->
+<!--   - [Cloudnative-PG](https://cloudnative-pg.io/) creates postgres databases from YAML -->
+<!--     - Just like a Deployment creates Pods -->
+<!--     - Failover, switchover, rolling upgrades -->
+<!--     - Works idiomatically with PVCs -->
+<!---->
+<!--   </div> -->
+<!--   <div> -->
+<!---->
+<!-- ```yaml -->
+<!-- apiVersion: postgresql.cnpg.io/v1 -->
+<!-- kind: Cluster -->
+<!-- metadata: -->
+<!--   name: myapp-postgres -->
+<!-- spec: -->
+<!--   imageName: ghcr.io/cloudnative-pg/postgresql:17.2 -->
+<!--   instances: 1 -->
+<!--   postgresql: -->
+<!--     parameters: -->
+<!--       effective_io_concurrency: "32" -->
+<!--       max_connections: "200" -->
+<!--       shared_buffers: 1GB -->
+<!---->
+<!--   bootstrap: -->
+<!--     initdb: -->
+<!--       database: myapp -->
+<!--       owner: myapp -->
+<!--       secret: -->
+<!--         name: myapp-postgres-user -->
+<!---->
+<!--   storage: -->
+<!--     size: 10Gi -->
+<!--     storageClass: myClass -->
+<!--   resources: -->
+<!--     limits: -->
+<!--       cpu: "4" -->
+<!--       memory: 4Gi -->
+<!--     requests: -->
+<!--       cpu: 200m -->
+<!--       memory: 3Gi -->
+<!-- ``` -->
+<!---->
+<!-- </div> -->
+<!---->
+<!-- --- -->
 
-
+# Misc tools & approaches
 
 <div class="columns-2">
   <div>
 
-  > https://fluxcd.io/
-  > https://docs.renovatebot.com/
-
-  - Gitops is what makes Kubernetes worth it
-    - Always up-to-date inventory
-    - Central place for all your configs
-    - Building tooling on top of text is easy
-  - Renovate is awesome and can update
-    - Container images in manifests
-    - Container images in `values.yaml`
-    - Helm chart dependencies
-    - Anything you want
+  - Gitops, gitops, gitops
+    - Outsource your brain to git
+    - ArgoCD & FluxCD are awesome
+    - Renovatebot ❤️ Gitops
+    - Forgejo works fantastically
+  - Secrets management
+    - 💔 Sops, SealedSecrets
+    - Separate repository with YAMLs
 
   </div>
   <div>
 
-  ![h:20em Gitea screenshot](./gitlog.png)
+  - Databases
+    - CNPG [https://cloudnative-pg.io/](https://cloudnative-pg.io/)
+    - Provisioning, user management, failover
+  - Manifests over Helm
+    - All manifests have the same schema
+    - Every `values.yaml` is different
+    - Do not depend on upstream for tweaks
+  - Storage
+    - Statically generated `hostpath` PV(C)s
 
   </div>
 </div>
 
 ---
 
-## What about storage?
+# Things I'd love to try
 
-State is hard, Kubernetes does not make it easier. Here are some things I've tried:
-
-<div class="columns-2">
-  <div>
-
-  - `nodeSelector` and `hostPath`
-    - Works okay.
-    - Your workloads cannot migrate. But that's hard anyway.
-    - Miss tooling/support around PVs/PVCs
-  - https://github.com/openebs/zfs-localpv
-    - Idiomatic PVC/PV objects
-    - Automatically creates ZFS datasets
-    - PVs and datasets have opaque UUIDs
-
-  </div>
-  <div>
-
-```yaml
-apiVersion: v1
-kind: Pod
-# ..
-spec:
-  nodeSelector:
-    hostpath.storage.curry/z2: "true"
-  containers:
-  - name: app
-    volumeMounts:
-    - mountPath: /config
-      name: data
-  volumes:
-  - hostPath:
-      path: /mnt/znvme/k8s/app
-      type: Directory
-    name: data
-```
-
-  </div>
-</div>
-
----
-
-## What about storage?
-
-State is hard, Kubernetes does not make it easier. Here are some things I've tried:
-
-<div class="columns-2">
-  <div>
-
-  - `hostPath` PV and PVCs
-    - Doesn't need extra controllers
-    - Integrates with PVC/PV tooling
-  - Other stuff I haven't tried (yet)
-    - Ceph
-    - https://longhorn.io/
-    - https://github.com/democratic-csi/democratic-csi
-    - https://github.com/kubevirt/hostpath-provisioner
-
-  </div>
-  <div style="font-size: 0.6em;">
-
-```yaml
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: "immich-library"
-spec:
-  storageClassName: ""
-  volumeName: "immich-library"
----
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: "immich-library"
-spec:
-  storageClassName: ""
-  claimRef:
-    name: "immich-library"
-    namespace: "immich"
-  hostPath:
-    type: Directory
-    path: "/mnt/z2/k8s/immich-library"
-  nodeAffinity:
-    required:
-      nodeSelectorTerms:
-        - matchExpressions:
-            - key: hostpath.storage.curry/z2
-              operator: In
-              values: ["true"]
-```
-  </div>
-</div>
-
----
-
-## Databases
-
-<div class="columns-2">
-  <div>
-
-  - Really not very different from other applications, for most use cases
-  - Can be deployed with just a `StatefulSet`
-  - [`postgresql`](https://github.com/bitnami/charts/tree/main/bitnami/postgresql) and [`postgresql-ha`](https://github.com/bitnami/charts/tree/main/bitnami/postgresql-ha) Helm charts
-    - Easy to deploy and ship as dependencies
-    - HA with `repmgr`
-  - [Cloudnative-PG](https://cloudnative-pg.io/) creates postgres databases from YAML
-    - Just like a Deployment creates Pods
-    - Failover, switchover, rolling upgrades
-    - Works idiomatically with PVCs
-
-  </div>
-  <div>
-
-```yaml
-apiVersion: postgresql.cnpg.io/v1
-kind: Cluster
-metadata:
-  name: myapp-postgres
-spec:
-  imageName: ghcr.io/cloudnative-pg/postgresql:17.2
-  instances: 1
-  postgresql:
-    parameters:
-      effective_io_concurrency: "32"
-      max_connections: "200"
-      shared_buffers: 1GB
-
-  bootstrap:
-    initdb:
-      database: myapp
-      owner: myapp
-      secret:
-        name: myapp-postgres-user
-
-  storage:
-    size: 10Gi
-    storageClass: myClass
-  resources:
-    limits:
-      cpu: "4"
-      memory: 4Gi
-    requests:
-      cpu: 200m
-      memory: 3Gi
-```
-
-</div>
+  - OS
+    - Something with A/B updates
+    - Talos, Flatcar
+  - Storage
+    - MinIO & AWS Mountpoint (PVs on S3)
+  - Architecture
+    - Multi-region, wireguard-based networking
+    - Egress on (disposable) cloud
 
 ---
 
