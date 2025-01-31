@@ -1,0 +1,25 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  namespace: pulpocon-demo
+  name: pulpocon-nginx
+  labels:
+    app.kubernetes.io/name: pulpocon-nginx
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pulpocon-nginx
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pulpocon-nginx
+    spec:
+      containers:
+        - name: pulpocon-nginx
+          image: nginx
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 80
