@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: outofcloud-demo
+  name: outofcloud-nginx
+  labels:
+    app.kubernetes.io/name: outofcloud-nginx
+  annotations:
+    metallb.universe.tf/address-pool: outofcloud
+    metallb.universe.tf/allow-shared-ip: share
+spec:
+  type: LoadBalancer
+  ports:
+    - name: http
+      port: 80
+  selector:
+    app.kubernetes.io/name: outofcloud-nginx

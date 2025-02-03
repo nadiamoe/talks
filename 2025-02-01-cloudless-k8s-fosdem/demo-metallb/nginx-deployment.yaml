@@ -1,23 +1,22 @@
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  namespace: cnb-demo
-  name: cnb-nginx
+  namespace: outofcloud-demo
+  name: outofcloud-nginx
   labels:
-    app.kubernetes.io/name: cnb-nginx
+    app.kubernetes.io/name: outofcloud-nginx
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app.kubernetes.io/name: cnb-nginx
+      app.kubernetes.io/name: outofcloud-nginx
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: cnb-nginx
+        app.kubernetes.io/name: outofcloud-nginx
     spec:
       containers:
-        - name: cnb-nginx
+        - name: nginx
           image: nginx
           imagePullPolicy: IfNotPresent
           ports:
