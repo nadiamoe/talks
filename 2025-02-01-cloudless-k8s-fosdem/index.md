@@ -10,7 +10,7 @@ theme: default
 class:
   - invert
 paginate: true
-footer: 'Nadia Santalla @ FOSDEM 2025 - https://nadia.moe'
+footer: 'Nadia Santalla - <img src="https://fosdem.org/2025/favicon.ico"> FOSDEM 2025 - https://nadia.moe'
 style: |
   /* Font Awesome 4 */
   @import 'https://maxcdn.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css';
@@ -38,7 +38,8 @@ style: |
 
   /* Logos in headers */
   h1 > img:not(.emoji),
-  h2 > img:not(.emoji)
+  h2 > img:not(.emoji),
+  footer img
   {
     height: 1em;
     vertical-align: -0.1em;
@@ -58,9 +59,9 @@ style: |
 <div class="columns-2">
   <div>
 
-  - Nadia Santalla Fdez. (she/her)
-    - 🌐https://nadia.moe
-    - `mailto:nadia@santalla.io`
+  - Nadia Santalla Fdez. (she/her 🏳️‍⚧️)
+    - 🌐 https://nadia.moe
+    - ✉ `mailto:nadia@nadia.moe`
   - Senior software engineer @ Grafana
   - I read books and collect machine tools
   - ❤️ All things infrastructure
@@ -69,7 +70,7 @@ style: |
   </div>
   <div style="text-align: center;">
 
-  ![Gravatar h:10em](https://gravatar.com/avatar/b5ae6e0a5dc7b6729e3b888b70d95900.png?s=1000)
+  ![Avatar h:10em](nadia.gif)
 
   </div>
 </div>
@@ -562,21 +563,24 @@ networking:
   <div>
 
 ```yaml
+---
 apiVersion: metallb.io/v1beta1
 kind: IPAddressPool
 metadata:
-  name: curry-http-ext
+  name: outofcloud
+  namespace: metallb
 spec:
   addresses:
-    - 10.0.0.19/32
+    - 116.203.0.9/32
 ---
 apiVersion: metallb.io/v1beta1
 kind: L2Advertisement
 metadata:
-  name: curry-http-ext
+  name: outofcloud
+  namespace: metallb
 spec:
   ipAddressPools:
-    - curry-http-ext
+    - outofcloud
 ```
 
   </div>
@@ -675,8 +679,8 @@ spec:
     - Create DNS zones at boot
     - Configure nits & grits of serial updates
     - Configures pdns API
-  - Preconfigures external-dns to point to it
-  - Allows to define zones as text
+  - Preconfigures external-dns to point to PDNS
+  - Zones as code (`values.yaml`)
   - Highly available*
 
   </div>
@@ -689,18 +693,22 @@ service:
     enabled: true
     type: LoadBalancer
     annotations:
-      external-dns.alpha.kubernetes.io/hostname: >-
-        ns1.nadia.moe,ns2.nadia.moe
+      metallb.universe.tf/address-pool: outofcloud
+      metallb.universe.tf/allow-shared-ip: share
+      external-dns.alpha.kubernetes.io/hostname: |-
+        ns1.outofcloud.online,ns2.outofcloud.online
+      external-dns.alpha.kubernetes.io/ttl: "60"
 pdns:
   apiKeySecret:
     create: true
-    valuePlain: hunter2
+    valuePlain: '[DATA EXPUNGED]'
 zones:
-  nadia.moe: |
+  outofcloud.online: |
     $ORIGIN .
-    nadia.moe 900 IN SOA ns1.nadia.moe nadia.nadia.moe 1 900 600 172800 60
-    nadia.moe 900 IN NS  ns1.nadia.moe
-    nadia.moe 900 IN NS  ns2.nadia.moe
+    outofcloud.online 900 IN SOA ns1.outofcloud.online \
+      nadia.nadia.moe 1 120 60 172800 60
+    outofcloud.online 900 IN NS  ns1.outofcloud.online
+    outofcloud.online 900 IN NS  ns2.outofcloud.online
 ```
 
   </div>
