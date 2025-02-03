@@ -1,0 +1,22 @@
+service:
+  dnsUdp:
+    enabled: true
+    type: LoadBalancer
+    ipFamilyPolicy: PreferDualStack
+    annotations:
+      external-dns.alpha.kubernetes.io/hostname: ns1.outofcloud.online,ns2.outofcloud.online
+      external-dns.alpha.kubernetes.io/ttl: "60"
+      metallb.universe.tf/address-pool: outofcloud
+      metallb.universe.tf/allow-shared-ip: share
+
+pdns:
+  apiKeySecret:
+    create: true
+    valuePlain: 1ce3a8ecd7f5edfe60313e50cceb45d94295203ad27d7019
+
+zones:
+  outofcloud.online: |
+    $ORIGIN .
+    outofcloud.online 900 IN SOA ns1.outofcloud.online nadia.nadia.moe 1 120 60 172800 60
+    outofcloud.online 900 IN NS  ns1.outofcloud.online
+    outofcloud.online 900 IN NS  ns2.outofcloud.online
