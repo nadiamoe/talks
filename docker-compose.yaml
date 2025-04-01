@@ -25,13 +25,13 @@ services:
     depends_on:
       - kroki-mermaid
     environment:
-      - KROKI_MERMAID_HOST=mermaid
-      - KROKI_EXCALIDRAW_HOST=excalidraw
+      - KROKI_MERMAID_HOST=kroki-mermaid
+      - KROKI_EXCALIDRAW_HOST=kroki-excalidraw
     ports:
       - "8081:8000" # Marpit hotlinks kroki, it must be made accessible.
 
   kroki-mermaid:
     image: yuzutech/kroki-mermaid:0.27.0
     stop_grace_period: 1s
-  # excalidraw:
+  # kroki-excalidraw:
   #   image: yuzutech/kroki-excalidraw:0.27.0
