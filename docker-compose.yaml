@@ -10,6 +10,7 @@ services:
       - "37717:37717" # Live reload
     volumes:
       - .:/home/marp/app:rw
+
   marpit-pdf:
     <<: *marpit
     user: 1000
@@ -18,6 +19,7 @@ services:
     depends_on:
       - kroki
     ports: []
+
   kroki:
     image: yuzutech/kroki:0.27.0
     stop_grace_period: 1s
@@ -28,6 +30,7 @@ services:
       - KROKI_EXCALIDRAW_HOST=excalidraw
     ports:
       - "8081:8000" # Marpit hotlinks kroki, it must be made accessible.
+
   kroki-mermaid:
     image: yuzutech/kroki-mermaid:0.27.0
     stop_grace_period: 1s
