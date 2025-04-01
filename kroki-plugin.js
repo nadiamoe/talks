@@ -4,7 +4,7 @@ const krokiLangs = [
   'mermaid',
 ]
 
-const entrypoint = 'http://localhost:8081/' // 'https://kroki.io/'
+const entrypoint = process.env.KROKI_ENDPOINT || 'http://localhost:8081/'
 
 const marpKrokiPlugin = (md) => {
   const { fence } = md.renderer.rules

@@ -5,6 +5,7 @@ services:
     command: "--html -s ."
     environment:
       MARP_USER: "1000:1000" # "$(id -u):$(id -g)"
+      KROKI_ENDPOINT: "http://localhost:8081/" # Externally accesible kroki endpoint, for browsers.
     ports:
       - "8080:8080" # Web server
       - "37717:37717" # Live reload
@@ -18,6 +19,8 @@ services:
     depends_on:
       - kroki
     ports: []
+    environment:
+      KROKI_ENDPOINT: "http://kroki:8000/"
 
   kroki:
     image: yuzutech/kroki:0.27.0
@@ -28,7 +31,7 @@ services:
       - KROKI_MERMAID_HOST=kroki-mermaid
       - KROKI_EXCALIDRAW_HOST=kroki-excalidraw
     ports:
-      - "8081:8000" # Marpit hotlinks kroki, it must be made accessible.
+      - "8081:8000" # Expose kroki for browsers.
 
   kroki-mermaid:
     image: yuzutech/kroki-mermaid:0.27.0
