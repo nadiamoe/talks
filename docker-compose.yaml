@@ -1,0 +1,35 @@
+services:
+  marpit: &marpit
+    image: ghcr.io/marp-team/marp-cli:v4.1.2
+    stop_grace_period: 1s
+    command: "--html -s ."
+    environment:
+      MARP_USER: "1000:1000" # "$(id -u):$(id -g)"
+    ports:
+      - "8080:8080" # Web server
+      - "37717:37717" # Live reload
+    volumes:
+      - .:/home/marp/app:rw
+  marpit-pdf:
+    <<: *marpit
+    user: 1000
+    group: 1000
+    entrypoint: /home/marp/app/marpit-pdf-entrypoint.sh
+    depends_on:
+      - kroki
+    ports: []
+  kroki:
+    image: yuzutech/kroki:0.27.0
+    stop_grace_period: 1s
+    depends_on:
+      - kroki-mermaid
+    environment:
+      - KROKI_MERMAID_HOST=mermaid
+      - KROKI_EXCALIDRAW_HOST=excalidraw
+    ports:
+      - "8081:8000" # Marpit hotlinks kroki, it must be made accessible.
+  kroki-mermaid:
+    image: yuzutech/kroki-mermaid:0.27.0
+    stop_grace_period: 1s
+  # excalidraw:
+  #   image: yuzutech/kroki-excalidraw:0.27.0

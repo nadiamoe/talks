@@ -4,7 +4,7 @@ const krokiLangs = [
   'mermaid',
 ]
 
-const entrypoint = 'https://kroki.io/'
+const entrypoint = 'http://localhost:8081/' // 'https://kroki.io/'
 
 const marpKrokiPlugin = (md) => {
   const { fence } = md.renderer.rules
@@ -18,8 +18,7 @@ const marpKrokiPlugin = (md) => {
       if (krokiLangs.includes(lang)) {
         const data = deflateSync(tokens[idx].content).toString('base64url')
 
-        // <marp-auto-scaling> is working only with Marp Core v3
-        return `<p><marp-auto-scaling data-downscale-only><img src="${entrypoint}${lang}/svg/${data}"/></marp-auto-scaling></p>`
+        return `<img src="${entrypoint}${lang}/svg/${data}?theme=dark">`
       }
     }
 
