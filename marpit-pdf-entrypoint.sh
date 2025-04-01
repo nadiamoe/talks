@@ -11,7 +11,9 @@ function needs-rebuild() {
     return 0
   fi
 
-  if ! (find "$1" -newer "$pdf" | grep -qe .); then
+  local newer
+  newer=$(find "$1" -type f -newer "$pdf")
+  if test -n "$newer"; then
     echo "Found files newer than PDF build, rebuilding"
     return 0
   fi
@@ -22,7 +24,9 @@ function needs-rebuild() {
 find . -type f -iname 'index.md' | while read -r index; do
   deckdir=$(dirname "$index")
   deckname=$(basename "$deckdir")
-  needs-rebuild "$deckdir" || continue
+  if ! needs-rebuild "$deckdir"; then
+    continue
+  fi
 
   echo "Processing $deckdir"
   marp-cli.js --allow-local-files --html --pdf -I "$deckdir"
