@@ -1,6 +1,6 @@
 services:
   marpit: &marpit
-    image: ghcr.io/marp-team/marp-cli:v4.1.2
+    image: ghcr.io/marp-team/marp-cli:v4.2.3
     stop_grace_period: 1s
     command: "--html -s ."
     environment:
