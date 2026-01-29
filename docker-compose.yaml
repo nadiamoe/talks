@@ -23,7 +23,7 @@ services:
       KROKI_ENDPOINT: "http://kroki:8000/"
 
   kroki:
-    image: yuzutech/kroki:0.27.0
+    image: yuzutech/kroki:0.29.1
     stop_grace_period: 1s
     depends_on:
       - kroki-mermaid
@@ -34,7 +34,7 @@ services:
       - "8081:8000" # Expose kroki for browsers.
 
   kroki-mermaid:
-    image: yuzutech/kroki-mermaid:0.27.0
+    image: yuzutech/kroki-mermaid:0.29.1
     stop_grace_period: 1s
   # kroki-excalidraw:
-  #   image: yuzutech/kroki-excalidraw:0.27.0
+  #   image: yuzutech/kroki-excalidraw:0.29.1
