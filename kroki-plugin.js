@@ -18,7 +18,7 @@ const marpKrokiPlugin = (md) => {
       if (krokiLangs.includes(lang)) {
         const data = deflateSync(tokens[idx].content).toString('base64url')
 
-        return `<img src="${entrypoint}${lang}/svg/${data}?theme=dark">`
+        return `<img src="${entrypoint}${lang}/svg/${data}?theme=dark&font-family=Fira+Sans">`
       }
     }
 
