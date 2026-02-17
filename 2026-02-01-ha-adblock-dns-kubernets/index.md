@@ -8,7 +8,8 @@ theme: default
 class:
   - invert
 paginate: true
-footer: '<img src="images/fosdem.png"> FOSDEM 2026 - https://nadia.moe'
+footer: |-
+  <img src="images/fosdem.png"> <strong>FOSDEM</strong><span style="color: purple">'26</span> - https://nadia.moe
 style: |
   /* Nerdfonts */
   @import 'assets/webfont.css';
@@ -72,14 +73,14 @@ style: |
 <!-- _paginate: false -->
 <!-- _class: title invert -->
 
-# <strike>Running a highly available, ad-blocking, private DNS setup in Kubernetes</strike>
+# Running a highly available, ad-blocking, private DNS setup in Kubernetes
 
 ---
 
 <!-- _paginate: false -->
 <!-- _class: title invert -->
 
-# Sick AF DNS
+# Cool Overengineered DNS setup
 
 ---
 
@@ -88,10 +89,10 @@ style: |
 <div class="columns-2">
   <div>
 
-  - Nadia Santalla Fdez. (she/her 🏳️‍⚧️)
+  - Nadia Santalla (she/her 🏳️‍⚧️)
     - 🌐 https://nadia.moe
     - ✉ `mailto:nadia@nadia.moe`
-  - Senior software engineer @ Grafana
+  - Senior software engineer @ <i class="nf nf-dev-grafana"></i> Grafana Labs
   - I read books and collect machine tools
   - ❤️ All things infrastructure
 
@@ -123,7 +124,7 @@ style: |
 1. Upstream (dnscrypt-proxy)
 1. Kubernetes (stateless-dns)
 1. Caching (dnsmasq)
-1. Numbers <i class="nf nf-dev-grafana"></i>
+<!-- 1. Numbers <i class="nf nf-dev-grafana"></i> -->
 
 ---
 
@@ -289,165 +290,310 @@ sequenceDiagram
 
 ---
 
-<!-- _class: centercontent invert -->
-
-## Why should I do this?
-
-|  | Kubernetes | Pi in drawer |
-|--|------------|--------------|
-| HTTP Server | ✅ Your ingress controller | ❌ Config copied from a forum |
-| OS | ✅ What your other nodes use | ❌ Debian with special settings |
-| Backups | ✅ Backup controller | ❌ SD image made 2 years ago |
-| Versioning | ✅ Git | ❌ `printer.cfg.old.working` |
-| Rollout | ✅ Automatic | ❌ `scp ... && reboot` |
-| Upgrades | ✅ Safe, reversible | ❌ Pray, reimage, lose tweaks |
-
----
-
-## How do <i class="nf nf-md-printer_3d_nozzle"></i> work?
+## ![dnscrypt-proxy-logo](images/dnscrypt-logo.svg) DNSCrypt proxy as upstream
 
 <div class="columns-2">
   <div>
 
-  ![3DBenchy STL](images/benchy-stl.png)
+  - Presents as a DNS server (UDP/53)
+  - Queries upstreams using dnscrypt
+  - Self-refreshing list of resolvers
+  - Automatically picks fastest
 
   </div>
   <div>
 
-  ![3DBenchy sliced](images/benchy-sliced.png)
+  ![dnscrypt-banner](images/dnscrypt-banner.png)
+
+  <span style="font-size: 0.7em; opacity: 0.5;">https://github.com/DNSCrypt/dnscrypt-proxy</span>
 
   </div>
 </div>
 
 ---
 
-## How do <i class="nf nf-md-printer_3d_nozzle"></i> work?
+## Stateles-dns cluster services outside of the cluster
 
 <div class="columns-2">
   <div>
 
-```gcode
-G1 X147.503 Y150.818 E.02199
-G1 X147.241 Y150.717 E.01223
-G1 X146.741 Y150.65 E.02193
-G1 X146.272 Y150.734 E.02069
-G1 X146.325 Y150.316 E.01832
-G1 X146.32 Y149.619 E.03029
-G1 X146.254 Y149.025 E.02602
-G1 X146.118 Y148.48 E.02437
-G1 X145.929 Y147.972 E.02357
-G1 X145.625 Y147.474 E.02535
-G1 X145.284 Y147.094 E.02221
-G1 X144.845 Y146.763 E.02391
-G1 X144.373 Y146.547 E.02256
-G1 X143.846 Y146.415 E.02363
-G1 X143.34 Y146.352 E.02213
-G1 X141.749 Y146.316 E.0692
-G1 X141.313 Y146.362 E.01903
+  - External DNS meets PowerDNS
+    - And it's stateless!
+    - Ephemeral SQLite DB
+  - Authoritative NS for out-of-cluster clients
+    - Exposes Ingresses and LoadBalancers
+  - <i class="nf nf-md-github"></i> [txqueuelen/stateless-dns](https://github.com/txqueuelen/stateless-dns)
+
+  </div>
+  <div>
+
+  ![External-dns h:10em](images/external-dns.png)
+  ![Powerdns](images/powerdns-header-logo.png)
+
+  </div>
+</div>
+
+---
+
+## What we got so far
+
+<div class="centered icentered" style="margin-top: 3em;">
+
+```mermaid
+flowchart TD
+    externaldns[
+        external-dns
+        10.0.0.14
+    ]
+    dnscryptproxy[
+        dnscrypt-proxy
+        10.0.0.13
+        10.96.0.5
+    ]@{shape: procs}
+    dnsmasqdhcp[
+        dnsmasq-dhcp
+        10.0.0.30
+    ]
+```
+
+</div>
+
+---
+
+## ![logo](images/dnsmasq.png) dnsmasq for caching
+
+<div class="columns-2">
+  <div>
+
+  - dnsmasq is a caching nameserver
+    - Flexible and efficient
+
+  </div>
+  <div>
+
+  - Can be fed host denylists
+  - Can route requests to other NSs
+
+  </div>
+</div>
+
+<div class="icentered">
+
+```mermaid
+flowchart TD
+    dnsmasqdns[
+        dnsmasq-dns
+        10.0.0.15
+    ]@{shape: procs}
+    dnsmasqdns --*.terabox.moe--> externaldns[
+        external-dns
+        10.0.0.14
+    ]
+    dnsmasqdns --All--> dnscryptproxy[
+        dnscrypt-proxy
+        10.0.0.13
+        10.96.0.5
+    ]@{shape: procs}
+    dnsmasqdns --All (fallback)--> 9.9.9.9
+    dnsmasqdns --*.curry--> dnsmasqdhcp[
+        dnsmasq-dhcp
+        10.0.0.30
+    ]
+    Others[Other devices] --> dnsmasqdns
+```
+
+</div>
+
+---
+
+## ![logo](images/dnsmasq.png) dnsmasq for caching
+
+<div class="columns-2">
+  <div>
+
+```ini
+# Never forward k8s names
+local=/local/
+local=/svc/
+local=/svc.cluster/
+local=/svc.cluster.local/
+
+server=/curry/10.0.0.30#5353
+server=/terabox.moe/10.0.0.14
+server=/use-application-dns.net/
+
+# Use upstream servers in strict priority order
+strict-order
+# dnscrypt-proxy svc with fixed clusterIP
+server=10.96.0.5
+# quad9 as fallback
+server=9.9.9.9
 ```
 
   </div>
   <div>
 
-  ![Scope pulses](images/pulses.jpg)
+```ini
+# Aggressively retry if we don't get a response 
+# within 100ms, up to 1000ms.
+# dnsmasq applies exponential backoff.
+fast-dns-retry=100,1000
 
-  </div>
-</div>
+cache-size=16384
+no-negcache
 
----
+# Be kind
+bogus-priv
+domain-needed
 
-<!-- _class: centercontent invert -->
-
-## How do <i class="nf nf-md-printer_3d_nozzle"></i> work? (Klipper version)
-
-<div class="columns-3">
-  <div>
-
-```gcode
-G1 X147.503 Y150.818 E.02199
-G1 X147.241 Y150.717 E.01223
-G1 X146.741 Y150.65 E.02193
-G1 X146.272 Y150.734 E.02069
-G1 X146.325 Y150.316 E.01832
-G1 X146.32 Y149.619 E.03029
-G1 X146.254 Y149.025 E.02602
-G1 X146.118 Y148.48 E.02437
-G1 X145.929 Y147.972 E.02357
-G1 X145.625 Y147.474 E.02535
-G1 X145.284 Y147.094 E.02221
-G1 X144.845 Y146.763 E.02391
-G1 X144.373 Y146.547 E.02256
-G1 X143.846 Y146.415 E.02363
-G1 X143.34 Y146.352 E.02213
-G1 X141.749 Y146.316 E.0692
-G1 X141.313 Y146.362 E.01903
+# K8s trash
+no-hosts
+# Include blocklist
+addn-hosts=/dnsmasq/adblock.hosts
 ```
 
   </div>
-  <div style="text-align: center; font-size: 10em;">
-    <i class="nf nf-md-server"></i>
-  </div>
-  <div>
-
-  ![Scope pulses](images/pulses.jpg)
-
-  </div>
 </div>
 
 ---
 
-## How does this work?
+## ![logo](images/dnsmasq.png) dnsmasq for caching
 
-<div style="text-align: center;">
+- Can dnsmasq download blocklists from the internet?
+
+```yaml
+containers:
+- name: adblock-downloader
+  image: ghcr.io/nadiamoe/dnsmasq:v2.91-r0-bdd07fc
+  command:
+    - /bin/sh
+  args:
+    - -c
+    - |-
+      while [ true ]; do
+        wget --no-verbose -O - "$ABD_URL" > /dnsmasq/adblock.hosts \
+          && killall -HUP dnsmasq \
+          && sleep 8h || ( echo "Failed to download blocklist, retrying..." && sleep $(( 5 + $RANDOM % 10 )) )
+      done
+
+```
+
+---
+
+## 🥴 `no-resolv` or die recursing
+
+<div class="icentered">
 
 ```mermaid
 flowchart LR
-  Webcam --USB--> Go2RTC
-
-  subgraph Kubernetes
-  Go2RTC
-  Mainsail
-  Klippy["Klippy & Moonraker"]
-  Klippy --Volume--> SD@{ shape: cyl, label: "virtual_sdcard" }
-  Klippy --ConfigMap--> CM@{ shape: doc, label: "printer.cfg" }
-  end
-
-  Browser --> Mainsail
-  Browser --> Go2RTC
-  Browser --> Klippy
-
-  Klipper["Klipper (Fw)"] <--USB--> Klippy
+  pod(
+    K8s Pod
+    dnsmasq
+  ) --Mounts--> resolvconf[
+    Host
+    /etc/resolv.conf
+  ]@{shape: doc}
+  Host --> resolvconf
+  resolvconf --References-->pod
 ```
 
 </div>
 
 ---
 
-<!-- _class: centercontent invert -->
+## <i class="nf nf-md-camera"></i> The full picture again
 
-## How can I try it?
+<div class="icentered">
 
-<div style="height: 80%">
-<h2 style="text-align: center"><i class="nf nf-md-github"></i> nadiamoe/kubeklipper</h2>
-<h4 style="text-align: center">(Powered by: <i class="nf nf-md-github"></i> mkuf/prind)</h4>
+```mermaid
+flowchart TD
+    Pods(K8s pods) --> CoreDNS[
+        CoreDNS
+        10.96.0.10
+    ]
+    Node(K8s nodes) --> dnsmasqdns[
+        dnsmasq-dns
+        10.0.0.15
+    ]@{shape: procs}
+    CoreDNS --> dnsmasqdns
+    dnsmasqdns --*.terabox.moe--> externaldns[
+        external-dns
+        10.0.0.14
+    ]
+    dnsmasqdns --All--> dnscryptproxy[
+        dnscrypt-proxy
+        10.0.0.13
+        10.96.0.5
+    ]@{shape: procs}
+    dnsmasqdns --All (fallback)--> 9.9.9.9
+    dnsmasqdns --*.curry--> dnsmasqdhcp[
+        dnsmasq-dhcp
+        10.0.0.30
+    ]
+    Others[Other devices] --> dnsmasqdns
+```
+
 </div>
 
 ---
 
-## The future
+## <i class="nf nf-md-reload_alert"></i> Dependency loop?
 
-- Print status as Printer CR
-- Avoid interrupting prints
-- First-class multi-printer support
-- Provisioned O11y (<i class="nf nf-dev-grafana"></i>, <i class="nf nf-dev-prometheus"></i>)
-- Firmware flashing? (Bold)
-- Web slicer? (Dreaming)
+<div class="columns-2">
+  <div>
 
-<br>
+  - Does this setup bootstrap cold?
+    - No
+  - Does it matter?
+    - Also no (probably)
+  - Container image cache does a great job
+    - `imagePullPolicy: Always` is a crime
+  - Redundancy helps a lot
+    - <i class="nf nf-md-github"></i> [spegel-org/spegel](https://github.com/spegel-org/spegel)
+  - CP toleration/affinity
 
-### Get in touch
+  </div>
+  <div>
 
-`mailto:nadia@nadia.moe`
+```mermaid
+flowchart TD
+    Pods(K8s pods) --> CoreDNS[
+        CoreDNS
+        10.96.0.10
+    ]
+    Node(K8s nodes) --> dnsmasqdns[
+        dnsmasq-dns
+        10.0.0.15
+    ]@{shape: procs}
+    CoreDNS --> dnsmasqdns
+    dnsmasqdns --*.terabox.moe--> externaldns[
+        external-dns
+        10.0.0.14
+    ]
+    dnsmasqdns --All--> dnscryptproxy[
+        dnscrypt-proxy
+        10.0.0.13
+        10.96.0.5
+    ]@{shape: procs}
+    dnsmasqdns --All (fallback)--> 9.9.9.9
+    dnsmasqdns --*.curry--> dnsmasqdhcp[
+        dnsmasq-dhcp
+        10.0.0.30
+    ]
+    Others[Other devices] --> dnsmasqdns
+```
+
+  </div>
+</div>
+
+---
+
+## <i class="nf nf-md-noodles"></i> Takeaways
+
+- DNS is really composable, and you can make cool setups
+- Kubernetes ecosystem offers HA and failover at a low cost
+- Self-documenting, git-versioned infrastructure is priceless
+- Brain is finite, reusing knowledge is a superpower
 
 ---
 
@@ -455,6 +601,3 @@ flowchart LR
 
 # Thank you! ❤️
 
-<h6 style="text-align: center"><i class="nf nf-md-github"></i> nadiamoe/kubeklipper</h4>
-<h6 style="text-align: center"><i class="nf nf-md-github"></i> mkuf/prind</h4>
-<h6 style="text-align: center"><i class="nf nf-md-email"></i> nadia@nadia.moe</h4>
