@@ -7,7 +7,8 @@ theme: default
 class:
   - invert
 paginate: true
-footer: '<img src="images/fosdem.png"> FOSDEM 2026 - https://nadia.moe'
+footer: |-
+  <img src="images/fosdem.png"> <strong>FOSDEM</strong><span style="color: purple">'26</span> - https://nadia.moe
 style: |
   /* Nerdfonts */
   @import 'assets/webfont.css';
@@ -53,7 +54,7 @@ style: |
     text-align: center;
     font-size: 2.5em;
   }
-  
+
   /* Title slide does go centered */
   section.centercontent table,
   section.centercontent img {
@@ -77,6 +78,8 @@ style: |
 <!-- _class: title invert -->
 
 # Run your <i class="nf nf-md-printer_3d_nozzle"></i> in <i class="nf nf-md-kubernetes"></i>
+
+<p style="font-size: 0.7em; opacity: 0.5; margin-top: 4em;">Nadia Santalla (she/her 🏳️‍⚧️)</p>
 
 ---
 
